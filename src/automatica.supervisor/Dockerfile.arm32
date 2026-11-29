@@ -1,4 +1,3 @@
-ARG RUNTIME_IMAGE_TAG
 FROM automaticacore/automatica-plugin-build:latest-amd64 AS build
 WORKDIR /app
 
@@ -20,7 +19,7 @@ RUN rm -rf /app/supervisor/appsettings.json
 # Runs as root on purpose: the supervisor creates, updates and removes the core / satellite
 # containers through the host's docker.sock (bind-mounted by supervisor.service), which is root on
 # the host anyway.
-FROM automaticacore/automatica-plugin-standalone:$RUNTIME_IMAGE_TAG AS runtime
+FROM automaticacore/automatica-plugin-runtime:arm32v7-10 AS runtime
 WORKDIR /app/supervisor
 
 ARG DEFAULT_IMAGE
