@@ -585,6 +585,34 @@ public class SonosControlBehaviourTests : LogicTest<SonosControlLogicFactory>
         Assert.Equal(new object[] { "http://127.0.0.1/bell.mp3", "http://127.0.0.1/bell.mp3" }, url.Values);
     }
 
+    [Fact]
+    public async Task PlaySoundDuration_TextToSpeechResetAndTimeSpan_UsesTheTimeSpan()
+    {
+        // 2 x 5 s would not finish within the wait below
+        ConfigureSound(5000, 2);
+
+        // what the Text To Speech duration output sends: "" first, then the audio length
+        Param(SonosControlLogicFactory.PlaySoundDuration, "");
+        Param(SonosControlLogicFactory.PlaySoundDuration, TimeSpan.FromMilliseconds(10));
+        In(SonosControlLogicFactory.PlayMediaUrlAndStart, "http://127.0.0.1/speech.mp3");
+
+        Assert.Equal(3, (await _volume.WaitForCountAsync(3, 1000)).Count);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData(null)]
+    public async Task PlaySoundDuration_Empty_KeepsTheDuration(object value)
+    {
+        ConfigureSound(10, 2);
+
+        Param(SonosControlLogicFactory.PlaySoundDuration, value);
+        In(SonosControlLogicFactory.PlayMediaUrlAndStart, "http://127.0.0.1/bell.mp3");
+
+        Assert.Equal(3, (await _volume.WaitForCountAsync(3, 1000)).Count);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData("true")]

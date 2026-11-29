@@ -165,7 +165,19 @@ public class SonosControlLogic : Automatica.Core.Logic.Logic, IControl
 
         if (instance.This2RuleInterfaceTemplate == _playMediaDuration.This2RuleInterfaceTemplate)
         {
-            _playMediaDurationValue = Convert.ToInt32(value);
+            // the Text To Speech duration output sends "" (reset) and then the audio length as a TimeSpan
+            switch (value)
+            {
+                case TimeSpan duration:
+                    _playMediaDurationValue = (int)Math.Ceiling(duration.TotalMilliseconds);
+                    break;
+                case null:
+                case string s when String.IsNullOrWhiteSpace(s):
+                    break;
+                default:
+                    _playMediaDurationValue = Convert.ToInt32(value);
+                    break;
+            }
         }
         if (instance.This2RuleInterfaceTemplate == _playMediaCount.This2RuleInterfaceTemplate)
         {
