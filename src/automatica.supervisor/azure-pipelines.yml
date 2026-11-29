@@ -9,6 +9,9 @@ pool:
 
 variables:
   - group: automatica.core.8
+  # buildx would push the per-arch tags as manifest lists (platform amd64), so latest-develop had no linux/arm/v7 entry
+  - name: BUILDX_NO_DEFAULT_ATTESTATIONS
+    value: '1'
 
 steps:
 - task: UseDotNet@2
