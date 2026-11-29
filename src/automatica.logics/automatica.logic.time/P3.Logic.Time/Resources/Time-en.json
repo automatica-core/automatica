@@ -387,6 +387,29 @@
         "DESCRIPTION": "How long the output stays 1"
       }
     },
+    "TIME_WINDOW": {
+      "NAME": "Time window",
+      "DESCRIPTION": "1 between start and end, every day (e.g. sunset to 23:00). Works from the clock, so it is right at once after a restart or power cut. End before start = over midnight",
+      "OUTPUT": {
+        "DESCRIPTION": "1 inside the time window, 0 outside"
+      },
+      "START": {
+        "NAME": "Start",
+        "DESCRIPTION": "Time hh:mm[:ss], linkable, e.g. with the sun's Sunset"
+      },
+      "START_OFFSET": {
+        "NAME": "Start offset [min]",
+        "DESCRIPTION": "Shifts the start, negative = earlier"
+      },
+      "END": {
+        "NAME": "End",
+        "DESCRIPTION": "Time hh:mm[:ss], linkable, e.g. with the sun's Sunrise"
+      },
+      "END_OFFSET": {
+        "NAME": "End offset [min]",
+        "DESCRIPTION": "Shifts the end, negative = earlier"
+      }
+    },
     "RUNTIME_COUNTER": {
       "NAME": "Runtime counter",
       "DESCRIPTION": "Counts the operating time while enabled (e.g. operating hours of a pump) and signals when the maintenance interval is reached. The counters survive restarts",

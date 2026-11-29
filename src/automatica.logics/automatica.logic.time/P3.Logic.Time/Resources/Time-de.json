@@ -387,6 +387,29 @@
         "DESCRIPTION": "Wie lange der Ausgang 1 bleibt"
       }
     },
+    "TIME_WINDOW": {
+      "NAME": "Zeitfenster",
+      "DESCRIPTION": "1 zwischen Start und Ende, jeden Tag (z. B. Sonnenuntergang bis 23:00). Rechnet mit der Uhrzeit, ist also nach einem Neustart oder Stromausfall sofort richtig. Ende vor Start = über Mitternacht",
+      "OUTPUT": {
+        "DESCRIPTION": "1 im Zeitfenster, 0 außerhalb"
+      },
+      "START": {
+        "NAME": "Start",
+        "DESCRIPTION": "Uhrzeit hh:mm[:ss], verknüpfbar, z. B. mit Sonnenuntergang der Sonne"
+      },
+      "START_OFFSET": {
+        "NAME": "Versatz Start [min]",
+        "DESCRIPTION": "Verschiebt den Start, negativ = davor"
+      },
+      "END": {
+        "NAME": "Ende",
+        "DESCRIPTION": "Uhrzeit hh:mm[:ss], verknüpfbar, z. B. mit Sonnenaufgang der Sonne"
+      },
+      "END_OFFSET": {
+        "NAME": "Versatz Ende [min]",
+        "DESCRIPTION": "Verschiebt das Ende, negativ = davor"
+      }
+    },
     "RUNTIME_COUNTER": {
       "NAME": "Betriebsstundenzähler",
       "DESCRIPTION": "Zählt die Betriebszeit solange aktiviert (z. B. Betriebsstunden einer Pumpe) und meldet, wenn das Wartungsintervall erreicht ist. Die Zähler bleiben über Neustarts erhalten",
