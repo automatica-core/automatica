@@ -143,82 +143,29 @@ namespace Automatica.Core.WebApi.Controllers
 
         private async Task<ActionResult<AutomationDto>> Save(Guid? id, AutomationSaveDto dto, CancellationToken token)
         {
-            if (dto == null || string.IsNullOrWhiteSpace(dto.Name))
+            var result = await AutomationSaver.SaveAsync(DbContext, _engine, id, dto == null ? null : new AutomationSaveRequest
             {
-                return BadRequest("A name is required");
+                Name = dto.Name,
+                Description = dto.Description,
+                IsEnabled = dto.IsEnabled,
+                Mode = dto.Mode,
+                MaxRuns = dto.MaxRuns,
+                This2AreaInstance = dto.This2AreaInstance,
+                This2CategoryInstance = dto.This2CategoryInstance,
+                Definition = dto.Definition?.ToString(Newtonsoft.Json.Formatting.None)
+            }, token);
+
+            if (result.NotFound)
+            {
+                return NotFound();
+            }
+            if (!result.Saved)
+            {
+                return result.Problems != null ? BadRequest(ToJToken(result.Problems)) : BadRequest(result.Error);
             }
 
-            if (!TryParseMode(dto.Mode, out var mode))
-            {
-                return BadRequest($"Unknown mode {dto.Mode}");
-            }
-
-            AutomationDefinition definition;
-            try
-            {
-                definition = AutomationJson.Parse(dto.Definition?.ToString(Newtonsoft.Json.Formatting.None));
-            }
-            catch (AutomationDefinitionException e)
-            {
-                return BadRequest(e.Message);
-            }
-
-            var problems = await _engine.ValidateAsync(definition, id, token);
-            if (dto.IsEnabled && problems.Any(a => a.Severity == ValidationSeverity.Error))
-            {
-                return BadRequest(ToJToken(problems));
-            }
-
-            var now = DateTime.UtcNow;
-            AutomationEntity entity;
-            if (id.HasValue)
-            {
-                entity = await DbContext.Automations.Include(a => a.References).SingleOrDefaultAsync(a => a.ObjId == id.Value, token);
-                if (entity == null)
-                {
-                    return NotFound();
-                }
-                DbContext.AutomationReferences.RemoveRange(entity.References);
-                entity.References.Clear();
-            }
-            else
-            {
-                entity = new AutomationEntity
-                {
-                    ObjId = Guid.NewGuid(),
-                    CreatedAt = now
-                };
-                DbContext.Automations.Add(entity);
-            }
-
-            entity.Name = dto.Name.Trim();
-            entity.Description = dto.Description;
-            entity.IsEnabled = dto.IsEnabled;
-            entity.Mode = mode;
-            entity.MaxRuns = Math.Clamp(dto.MaxRuns, 1, 50);
-            entity.This2AreaInstance = dto.This2AreaInstance;
-            entity.This2CategoryInstance = dto.This2CategoryInstance;
-            entity.Definition = AutomationJson.Serialize(definition);
-            entity.ModifiedAt = now;
-
-            foreach (var (referenceId, type, role) in AutomationReferences.Collect(definition))
-            {
-                entity.References.Add(new AutomationReference
-                {
-                    ObjId = Guid.NewGuid(),
-                    This2Automation = entity.ObjId,
-                    ReferenceId = referenceId,
-                    ReferenceType = type,
-                    Role = role
-                });
-            }
-
-            await DbContext.SaveChangesAsync(token);
-            _logger.LogInformation($"Automation {entity.Name} ({entity.ObjId}) saved");
-
-            await _engine.ReloadAsync(entity.ObjId, token);
-
-            return await ToDto(entity, token, problems);
+            _logger.LogInformation($"Automation {result.Automation.Name} ({result.Automation.ObjId}) saved");
+            return await ToDto(result.Automation, token, result.Problems);
         }
 
         [HttpDelete("{id:guid}")]
@@ -377,16 +324,6 @@ namespace Automatica.Core.WebApi.Controllers
         private static DateTime AsUtc(DateTime value) => DateTime.SpecifyKind(value, DateTimeKind.Utc);
 
         private static string ToCamel(Enum value) => JsonNamingPolicy.CamelCase.ConvertName(value.ToString());
-
-        private static bool TryParseMode(string mode, out AutomationMode result)
-        {
-            if (string.IsNullOrEmpty(mode))
-            {
-                result = AutomationMode.Single;
-                return true;
-            }
-            return Enum.TryParse(mode, true, out result) && Enum.IsDefined(result);
-        }
 
         /// <summary>
         /// The engine types are serialized with System.Text.Json (camelCase enums), MVC uses Newtonsoft

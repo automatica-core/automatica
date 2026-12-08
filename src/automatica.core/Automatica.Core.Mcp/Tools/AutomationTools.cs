@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using Automatica.Core.EF.Models;
+using Microsoft.Extensions.Configuration;
 using Automatica.Core.Automation.Engine;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
@@ -15,12 +17,14 @@ namespace Automatica.Core.Mcp.Tools
         private readonly IAutomationStore _store;
         private readonly IAutomationEngine _engine;
         private readonly McpAccess _access;
+        private readonly IConfiguration _configuration;
 
-        public AutomationTools(IAutomationStore store, IAutomationEngine engine, McpAccess access)
+        public AutomationTools(IAutomationStore store, IAutomationEngine engine, McpAccess access, IConfiguration configuration)
         {
             _store = store;
             _engine = engine;
             _access = access;
+            _configuration = configuration;
         }
 
         private void EnsureCanSee()
@@ -103,6 +107,69 @@ namespace Automatica.Core.Mcp.Tools
                 _engine.GetActiveRunCount(id), automation.LastRunAt, automation.LastRunState?.ToString(), automation.LastError);
         }
 
+        [McpServerTool(Name = "get_automation", Title = "Get an automation", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+        [Description("Returns an automation with its full definition (triggers, conditions, actions as JSON) and its validation problems. Read it before changing it with save_automation.")]
+        public async Task<AutomationDetails> GetAutomation(
+            [Description("Automation id from list_automations.")] Guid id,
+            CancellationToken token = default)
+        {
+            EnsureCanSee();
+            var automation = await LoadOrThrowAsync(id, token);
+            IReadOnlyList<ValidationProblem> problems;
+            try
+            {
+                problems = await _engine.ValidateAsync(Automation.Definition.AutomationJson.Parse(automation.Definition), id, token);
+            }
+            catch (Automation.Definition.AutomationDefinitionException e)
+            {
+                problems = new[] { new ValidationProblem("", "invalidDefinition", ValidationSeverity.Error, e.Message) };
+            }
+            return ToDetails(automation, problems);
+        }
+
+        [McpServerTool(Name = "save_automation", Title = "Create or change an automation", Destructive = true, Idempotent = false, OpenWorld = true)]
+        [Description("Creates an automation (no id) or replaces one (id from list_automations) like the automation editor. " +
+                     "The definition is JSON as in Automatica.Core.Automation/README.md: {\"schema\":1,\"triggers\":[...],\"conditions\":{\"type\":\"group\",\"operator\":\"all\",\"conditions\":[...]},\"actions\":[...]}. " +
+                     "Triggers e.g. {\"type\":\"time\",\"id\":\"t1\",\"at\":\"17:00\",\"days\":[]} or {\"type\":\"sun\",\"id\":\"t2\",\"event\":\"sunset\",\"offsetMinutes\":0}; " +
+                     "conditions e.g. {\"type\":\"operatingMode\",\"mode\":\"vacation\"} or {\"type\":\"time\",\"after\":\"16:00\",\"before\":\"23:00\"}; " +
+                     "actions e.g. {\"type\":\"setValue\",\"node\":\"<data point id>\",\"value\":true} and {\"type\":\"delay\",\"seconds\":60,\"randomToSeconds\":600}. " +
+                     "Read an existing one with get_automation for the exact shape. An enabled automation with validation errors is refused (the problems are returned). " +
+                     "Its actions act on the real installation once a trigger fires: confirm with the user first.")]
+        public async Task<AutomationDetails> SaveAutomation(
+            [Description("Name shown in the list.")] string name,
+            [Description("The definition as JSON (triggers, conditions, actions).")] string definition,
+            [Description("Id of the automation to replace; empty creates a new one.")] Guid? id = null,
+            [Description("Optional description.")] string description = null,
+            [Description("false stores it switched off (errors are then allowed).")] bool enabled = true,
+            [Description("What happens when it fires while running: single (default), restart, queued or parallel.")] string mode = null,
+            CancellationToken token = default)
+        {
+            EnsureCanChange();
+            await using var db = new AutomaticaContext(_configuration);
+            var result = await AutomationSaver.SaveAsync(db, _engine, id, new AutomationSaveRequest
+            {
+                Name = name,
+                Description = description,
+                IsEnabled = enabled,
+                Mode = mode,
+                Definition = definition
+            }, token);
+
+            if (!result.Saved)
+            {
+                var problems = result.Problems == null ? "" : ": " + string.Join("; ", result.Problems.Select(p => $"{p.Path} {p.Code} {p.Detail}".Trim()));
+                throw new McpException(result.Error + problems);
+            }
+            return ToDetails(result.Automation, result.Problems);
+        }
+
+        private AutomationDetails ToDetails(EF.Models.Automations.Automation automation, IReadOnlyList<ValidationProblem> problems)
+        {
+            return new AutomationDetails(automation.ObjId, automation.Name, automation.Description, automation.IsEnabled, automation.Mode.ToString(),
+                automation.Definition, problems ?? Array.Empty<ValidationProblem>(), _engine.GetActiveRunCount(automation.ObjId), automation.LastRunAt,
+                automation.LastRunState?.ToString(), automation.LastError);
+        }
+
         private async Task<EF.Models.Automations.Automation> LoadOrThrowAsync(Guid id, CancellationToken token)
         {
             return await _store.LoadAsync(id, token) ?? throw new McpException($"Automation {id} not found");
@@ -111,6 +178,9 @@ namespace Automatica.Core.Mcp.Tools
 
     public record AutomationSummary(Guid Id, string Name, string Description, bool IsEnabled, string Mode, int ActiveRuns,
         DateTime? LastRunAt, string LastRunState, string LastError);
+
+    public record AutomationDetails(Guid Id, string Name, string Description, bool IsEnabled, string Mode, string Definition,
+        IReadOnlyList<ValidationProblem> Problems, int ActiveRuns, DateTime? LastRunAt, string LastRunState, string LastError);
 
     public record RunAutomationResult(bool Accepted, Guid? RunId, string Message);
 }

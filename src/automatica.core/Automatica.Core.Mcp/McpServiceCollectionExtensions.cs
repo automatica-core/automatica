@@ -64,6 +64,7 @@ namespace Automatica.Core.Mcp
                 .WithTools<HistoryTools>()
                 .WithTools<LogicTools>()
                 .WithTools<AutomationTools>()
+                .WithTools<OperatingModeTools>()
                 .WithTools<ShadingTools>()
                 .WithTools<LogTools>()
                 .WithTools<LogicEditTools>()
