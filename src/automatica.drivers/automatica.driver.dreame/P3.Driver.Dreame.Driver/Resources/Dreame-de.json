@@ -53,6 +53,18 @@
         "NAME": "Auftragsstatus",
         "DESCRIPTION": "0 bereit, 1 pausiert, 2 reinigt, 3 zurück zur Station, 4 Teilreinigung, 6 lädt, 12 Fehler, 18 Raumreinigung, 19 Zonenreinigung, 20 Punktreinigung"
       },
+      "TASK_STATUS": {
+        "NAME": "Aufgabenstatus",
+        "DESCRIPTION": "0 fertig, 1 Auto-Reinigung, 2 Zone, 3 Räume, 4 Punkt, 6-10 pausiert, 11 Andocken pausiert"
+      },
+      "TASK_TYPE": {
+        "NAME": "Aufgabentyp",
+        "DESCRIPTION": "0 keine, 1 Standard, 3 Benutzerdefiniert, 5 Schnellbefehl, 7 Zeitplan, 8 Zeitplan pausiert, 9 Smart (nicht jedes Modell)"
+      },
+      "SCHEDULED_RUN": {
+        "NAME": "Geplante Reinigung läuft",
+        "DESCRIPTION": "true, solange eine Reinigung aus dem Zeitplan der App läuft oder pausiert ist"
+      },
       "CLEANING_TIME": {
         "NAME": "Reinigungsdauer [min]",
         "DESCRIPTION": "Der aktuellen oder letzten Reinigung"

@@ -24,7 +24,7 @@ namespace P3.Driver.Dreame.Driver
 
         public override Guid DriverGuid => new("d55bc5c2-0107-4723-8490-d97561d8750a");
 
-        public override Version DriverVersion => new(1, 0, 0, 0);
+        public override Version DriverVersion => new(1, 0, 1, 0);
 
         public override string ImageName => "automaticacore/plugin-p3.driver.dreame";
 

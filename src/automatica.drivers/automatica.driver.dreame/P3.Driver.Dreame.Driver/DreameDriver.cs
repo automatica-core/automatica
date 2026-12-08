@@ -175,18 +175,23 @@ namespace P3.Driver.Dreame.Driver
             {
                 return;
             }
-            var properties = _values.Where(v => v.DataPoint.IsProperty).Select(v => (v.DataPoint.Siid, v.DataPoint.Id)).Distinct().ToList();
+            var properties = _values.Where(v => v.DataPoint.IsProperty).Select(v => (v.DataPoint.Siid, v.DataPoint.Id))
+                .Concat(_values.SelectMany(v => v.DataPoint.Inputs)).Distinct().ToList();
             if (properties.Count == 0)
             {
                 return;
             }
 
-            var values = await _account.Cloud.GetPropertiesAsync(Did, await BindDomainAsync(token), properties, token);
-            foreach (var node in _values.Where(v => v.DataPoint.IsProperty))
+            var raws = await _account.Cloud.GetPropertiesAsync(Did, await BindDomainAsync(token), properties, token);
+            var values = raws.ToDictionary(r => r.Key, r => Convert(r.Value));
+            foreach (var node in _values)
             {
-                if (values.TryGetValue((node.DataPoint.Siid, node.DataPoint.Id), out var raw))
+                if (node.DataPoint.Compute != null)
                 {
-                    var value = Convert(raw);
+                    node.Set(node.DataPoint.Compute(values));
+                }
+                else if (node.DataPoint.IsProperty && values.TryGetValue((node.DataPoint.Siid, node.DataPoint.Id), out var value))
+                {
                     node.Set(node.DataPoint.Map != null ? node.DataPoint.Map(value) : value);
                 }
             }

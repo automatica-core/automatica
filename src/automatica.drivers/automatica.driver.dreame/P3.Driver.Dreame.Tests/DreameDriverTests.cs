@@ -99,7 +99,7 @@ namespace P3.Driver.Dreame.Tests
         private readonly List<JsonElement> _commands = new();
         private readonly Dictionary<string, object> _props = new()
         {
-            ["2.1"] = 6, ["2.2"] = 0, ["3.1"] = 87, ["3.2"] = 1, ["4.1"] = 6, ["4.2"] = 42, ["4.3"] = 35, ["4.4"] = 2, ["4.5"] = 3
+            ["2.1"] = 6, ["2.2"] = 0, ["3.1"] = 87, ["3.2"] = 1, ["4.1"] = 6, ["4.2"] = 42, ["4.3"] = 35, ["4.4"] = 2, ["4.5"] = 3, ["4.7"] = 0, ["4.47"] = 0, ["4.58"] = 0
         };
 
         public async Task InitializeAsync()
@@ -268,7 +268,7 @@ namespace P3.Driver.Dreame.Tests
             var command = Assert.Single(_commands);
             Assert.Equal(Did, command.GetProperty("did").GetString());
             Assert.Equal("get_properties", command.GetProperty("data").GetProperty("method").GetString());
-            Assert.Equal(9, command.GetProperty("data").GetProperty("params").GetArrayLength());
+            Assert.Equal(12, command.GetProperty("data").GetProperty("params").GetArrayLength());
             Assert.Equal(6, Value(values["state"]));
             Assert.Equal("charging", Value(values["state_text"]));
             Assert.Equal(0, Value(values["error"]));
@@ -279,6 +279,47 @@ namespace P3.Driver.Dreame.Tests
             Assert.Equal(35, Value(values["cleaned_area"]));
             Assert.Equal(2, Value(values["suction_level"]));
             Assert.Equal(3, Value(values["water_volume"]));
+            Assert.Equal(false, Value(values["scheduled_run"]));
+        }
+
+        [Theory]
+        [InlineData(7, 1, 0, true)]   // task type scheduled
+        [InlineData(8, 6, 0, true)]   // scheduled, paused
+        [InlineData(1, 1, 0, false)]  // started by hand
+        [InlineData(0, 1, 1, true)]   // older model: scheduled-clean flag while a task runs
+        [InlineData(0, 0, 1, false)]  // flag left over, task completed
+        [InlineData(0, 11, 4, false)] // docking paused
+        public async Task Poll_ScheduledRun_FollowsTaskTypeAndScheduledFlag(int taskType, int taskStatus, int scheduledClean, bool expected)
+        {
+            _props["4.58"] = taskType;
+            _props["4.7"] = taskStatus;
+            _props["4.47"] = scheduledClean;
+            var account = CreateAccount();
+            var values = AddVacuum(account);
+            var driver = await CreateDreameAsync(account);
+
+            await driver.PollAsync();
+
+            Assert.Equal(expected, Value(values["scheduled_run"]));
+            Assert.Equal(taskType, Value(values["task_type"]));
+        }
+
+        [Fact]
+        public async Task Poll_ScheduledRunAlone_StillReadsItsInputs()
+        {
+            var account = CreateAccount();
+            var vacuum = CreateNodeInstance(DreameDriverFactory.VacuumTemplate);
+            vacuum.SetProperty(DreameDriverFactory.DidKey, Did);
+            account.InverseThis2ParentNodeInstanceNavigation.Add(vacuum);
+            var scheduled = CreateNodeInstance(DreameDataPoints.All.Single(d => d.Key == "scheduled_run").Template);
+            vacuum.InverseThis2ParentNodeInstanceNavigation.Add(scheduled);
+            _props["4.58"] = 7;
+            var driver = await CreateDreameAsync(account);
+
+            await driver.PollAsync();
+
+            Assert.Equal(3, Assert.Single(_commands).GetProperty("data").GetProperty("params").GetArrayLength());
+            Assert.Equal(true, Value(scheduled));
         }
 
         [Fact]

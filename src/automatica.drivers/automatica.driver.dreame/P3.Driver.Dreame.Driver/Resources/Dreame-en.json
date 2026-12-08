@@ -53,6 +53,18 @@
         "NAME": "Task status",
         "DESCRIPTION": "0 idle, 1 paused, 2 cleaning, 3 back home, 4 part cleaning, 6 charging, 12 error, 18 room cleaning, 19 zone cleaning, 20 spot cleaning"
       },
+      "TASK_STATUS": {
+        "NAME": "Task status",
+        "DESCRIPTION": "0 completed, 1 auto cleaning, 2 zone, 3 rooms, 4 spot, 6-10 paused, 11 docking paused"
+      },
+      "TASK_TYPE": {
+        "NAME": "Task type",
+        "DESCRIPTION": "0 none, 1 standard, 3 custom, 5 shortcut, 7 scheduled, 8 scheduled paused, 9 smart (not every model)"
+      },
+      "SCHEDULED_RUN": {
+        "NAME": "Scheduled cleaning running",
+        "DESCRIPTION": "true while a cleaning started by the app schedule runs or is paused"
+      },
       "CLEANING_TIME": {
         "NAME": "Cleaning time [min]",
         "DESCRIPTION": "Of the current or last cleaning"
