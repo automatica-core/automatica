@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -107,9 +107,10 @@ namespace Automatica.Core.Automation.Engine
             entity.Definition = AutomationJson.Serialize(definition);
             entity.ModifiedAt = now;
 
+            // added through the DbSet: found via the navigation, a set (generated) key on a tracked automation means "modified" to EF
             foreach (var (referenceId, type, role) in AutomationReferences.Collect(definition))
             {
-                entity.References.Add(new AutomationReference
+                db.AutomationReferences.Add(new AutomationReference
                 {
                     ObjId = Guid.NewGuid(),
                     This2Automation = entity.ObjId,
