@@ -11,7 +11,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.14" />
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.NewtonsoftJson" Version="10.0.16" />
     <PackageReference Include="Rssdp.NetStd" Version="4.0.4" />
     <PackageReference Include="Automatica.Core.Base" Version="10.0.0.2049" />
     <PackageReference Include="Automatica.Core.Driver.Utility" Version="10.0.0.2049" />
