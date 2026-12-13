@@ -75,7 +75,7 @@
     "@angular/compiler-cli": "^22.2.0",
     "@angular/language-service": "^22.2.0",
     "@capacitor/assets": "^4.0.0",
-    "@capacitor/cli": "^8.6.0",
+    "@capacitor/cli": "^8.7.1",
     "@types/jasmine": "^5.1.15",
     "@types/node": "^22.20.5",
     "acorn": "^8.8.2",
